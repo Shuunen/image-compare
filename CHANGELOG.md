@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Test the ffmpeg helpers, the slider and the video comparison
 - Require 100% test coverage
 - Color the VS Code window from the theme color: title bar, activity bar, status bar, badges and active tab
+- Update @testing-library/jest-dom to 8
 
 ## [0.0.1] - 2026-07-12
 

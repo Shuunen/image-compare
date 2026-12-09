@@ -2,6 +2,8 @@ allowBuilds:
   bun: true
 minimumReleaseAgeExclude:
   - knip@6.45.0
+  - framer-motion@15.0.2
+  - motion-dom@15.0.2
 overrides:
   postcss-selector-parser: '>=7.1.6'
   source-map-js: '>=1.2.2'

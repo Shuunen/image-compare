@@ -69,7 +69,7 @@ function parseSize(logs: string): { height: number; width: number } {
 
 /**
  * Read the duration and size of a video the browser can't play.
- * @param file the video file
+ * @param file - the video file
  * @returns the video duration in seconds and its size in pixels
  */
 export function probeVideo(file: File): Promise<VideoProbe> {
@@ -95,9 +95,9 @@ export function probeVideo(file: File): Promise<VideoProbe> {
 
 /**
  * Decode a single frame, the rest of the video is never decoded.
- * @param file the video file
- * @param time the frame time in seconds
- * @param signal aborts the extraction if it has not started yet
+ * @param file - the video file
+ * @param time - the frame time in seconds
+ * @param signal - aborts the extraction if it has not started yet
  * @returns a jpeg of the frame, or undefined if aborted
  */
 export function extractFrame(file: File, time: number, signal?: AbortSignal): Promise<Blob | undefined> {

@@ -18,7 +18,7 @@ function getMode() {
 
 /**
  * Switch the whole app wording and accent color between image and video
- * @param mode the new mode
+ * @param mode - the new mode
  */
 export function setMediaMode(mode: MediaMode) {
   if (mode === currentMode) return

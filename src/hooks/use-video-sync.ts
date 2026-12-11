@@ -61,9 +61,9 @@ function useSideVideos() {
 /**
  * Keep the left and right videos on the same timeline : one play/pause, one seek.
  * Videos the browser can't play have no element, they only contribute their duration and follow the seek time.
- * @param sources the left and right media metadata, a new metadata means new media and a fresh timeline
- * @param sources.left the left media metadata
- * @param sources.right the right media metadata
+ * @param sources - the left and right media metadata, a new metadata means new media and a fresh timeline
+ * @param sources.left - the left media metadata
+ * @param sources.right - the right media metadata
  * @returns refs to attach to the video elements and the shared playback state
  */
 export function useVideoSync(sources: { left: ImageMetadata | undefined; right: ImageMetadata | undefined }): UseVideoSyncReturn {

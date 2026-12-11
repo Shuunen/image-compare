@@ -17,11 +17,11 @@ type FrameSide = {
 
 /**
  * Keep the displayed image of an unplayable video on the shared seek time.
- * @param sharedTime the shared seek time in seconds
- * @param side the media metadata, the setter of its displayed image and its shift from the shared time
- * @param side.metadata the media metadata
- * @param side.offset the shift from the shared time in seconds
- * @param side.onFrame the setter of the displayed image
+ * @param sharedTime - the shared seek time in seconds
+ * @param side - the media metadata, the setter of its displayed image and its shift from the shared time
+ * @param side.metadata - the media metadata
+ * @param side.offset - the shift from the shared time in seconds
+ * @param side.onFrame - the setter of the displayed image
  * @returns true while the frame of the current seek time is not displayed yet, extracted frames are given to the side setter
  */
 function useSideFrames(sharedTime: number, side: FrameSide): boolean {

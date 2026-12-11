@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Installable as a PWA: opens in its own window with its icon, and the app shell is cached so it opens offline and updates on its own
 - Video comparison: load videos on either side, a second slider appears below to play, pause and seek both videos in sync
 - Video mode: when a video is loaded the app is renamed Video Compare (nav and page title) and the green accent turns purple
 - Video mode: -10s, -1s, -1f, +1f, +1s and +10s buttons on each side move one video alone to line up videos that differ by an intro for example, the shift is kept when seeking and dropped when new videos are loaded

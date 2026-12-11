@@ -29,17 +29,32 @@ function getSharedDuration(videoDuration: number | undefined, sources: { left: I
   return durations.length > 0 ? Math.min(...durations) : 0
 }
 
-// new media means a fresh timeline, the video that stays must not keep playing from its old position
-function useRewindOnNewMedia(sources: unknown, getVideos: () => HTMLVideoElement[]) {
-  const rewoundSourcesRef = useRef(sources)
+// a fresh element has no metadata yet, its seek is applied once they are loaded
+function seekWhenReady(video: HTMLVideoElement, time: number) {
+  if (video.readyState > 0) {
+    video.currentTime = clampVideoTime(time, video.duration)
+    return
+  }
+  video.addEventListener(
+    'loadedmetadata',
+    () => {
+      video.currentTime = clampVideoTime(time, video.duration)
+    },
+    { once: true },
+  )
+}
+
+// new media keep the time being watched: every video is paused and moved to it, the shift of the previous media is already dropped
+function useSeekOnNewMedia(sources: unknown, time: number, getVideos: () => HTMLVideoElement[]) {
+  const seekedSourcesRef = useRef(sources)
   useEffect(() => {
-    if (rewoundSourcesRef.current === sources) return
-    rewoundSourcesRef.current = sources
+    if (seekedSourcesRef.current === sources) return
+    seekedSourcesRef.current = sources
     for (const video of getVideos()) {
       video.pause()
-      video.currentTime = 0
+      seekWhenReady(video, time)
     }
-  }, [getVideos, sources])
+  }, [getVideos, sources, time])
 }
 
 // callback refs stored in state, so listeners are re-bound when a video element mounts or unmounts
@@ -74,10 +89,9 @@ export function useVideoSync(sources: { left: ImageMetadata | undefined; right: 
   const [offsets, setOffsets] = useState<VideoOffsets>(noOffsets)
 
   const [previousSources, setPreviousSources] = useState(sources)
-  // new media means a fresh timeline, reset during render rather than in an effect
+  // new media drop the shifts but keep the shared time, reset during render rather than in an effect
   if (previousSources.left !== sources.left || previousSources.right !== sources.right) {
     setPreviousSources(sources)
-    setCurrentTime(0)
     setVideoDuration(undefined)
     setIsPlaying(false)
     setOffsets(noOffsets)
@@ -85,7 +99,7 @@ export function useVideoSync(sources: { left: ImageMetadata | undefined; right: 
 
   const duration = getSharedDuration(videoDuration, sources)
 
-  useRewindOnNewMedia(previousSources, getVideos)
+  useSeekOnNewMedia(previousSources, currentTime, getVideos)
 
   useEffect(() => {
     const sideVideos = getSideVideos()

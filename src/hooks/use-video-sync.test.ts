@@ -47,11 +47,69 @@ describe('use-video-sync', () => {
     expect(result.current.duration).toBe(4)
   })
 
-  it('useVideoSync D should reset the timeline when the media change', () => {
+  it('useVideoSync D should keep the time being watched when the media change', () => {
     const { rerender, result } = renderHook(({ sources }) => useVideoSync(sources), { initialProps: { sources: { left: leftMeta, right: rightMeta } } })
     act(() => result.current.seek(5))
     rerender({ sources: { left: { ...leftMeta }, right: rightMeta } })
-    expect(result.current.currentTime).toBe(0)
+    expect(result.current.currentTime).toBe(5)
+  })
+
+  // Value: protects=a new video lands on the time being watched and the shift of the previous one is dropped; fails_when=the new video starts at 0 or keeps the old shift; why_new=new media now keep the time; seam=none; no_claim=real decoding
+  it('useVideoSync I should move a new video to the watched time and drop the shift', () => {
+    const { rerender, result } = renderHook(({ sources }) => useVideoSync(sources), { initialProps: { sources: { left: leftMeta, right: rightMeta } } })
+    const left = createVideo(100)
+    const right = createVideo(100)
+    act(() => {
+      result.current.leftVideoRef(left)
+      result.current.rightVideoRef(right)
+    })
+    act(() => result.current.seek(10))
+    act(() => result.current.shift('left', 3))
+    expect(left.currentTime).toBe(13)
+    const newLeft = createVideo(100)
+    act(() => result.current.leftVideoRef(newLeft))
+    rerender({ sources: { left: { ...leftMeta, filename: 'c.mp4' }, right: rightMeta } })
+    expect(result.current.offsets).toStrictEqual({ left: 0, right: 0 })
+    expect(result.current.currentTime).toBe(10)
+    newLeft.dispatchEvent(new Event('loadedmetadata'))
+    expect(newLeft.currentTime).toBe(10)
+    expect(right.currentTime).toBe(10)
+  })
+
+  // Value: protects=two new videos both land on the watched time; fails_when=one of them is left at 0; why_new=dropping two videos at once was never exercised; seam=none; no_claim=real decoding
+  it('useVideoSync J should move two new videos to the watched time', () => {
+    const { rerender, result } = renderHook(({ sources }) => useVideoSync(sources), { initialProps: { sources: { left: leftMeta, right: rightMeta } } })
+    const left = createVideo(100)
+    const right = createVideo(100)
+    act(() => {
+      result.current.leftVideoRef(left)
+      result.current.rightVideoRef(right)
+    })
+    act(() => result.current.seek(42))
+    const newLeft = createVideo(100)
+    const newRight = createVideo(100)
+    act(() => {
+      result.current.leftVideoRef(newLeft)
+      result.current.rightVideoRef(newRight)
+    })
+    rerender({ sources: { left: { ...leftMeta, filename: 'c.mp4' }, right: { ...rightMeta, filename: 'd.mp4' } } })
+    newLeft.dispatchEvent(new Event('loadedmetadata'))
+    newRight.dispatchEvent(new Event('loadedmetadata'))
+    expect(newLeft.currentTime).toBe(42)
+    expect(newRight.currentTime).toBe(42)
+  })
+
+  // Value: protects=a fresh video without metadata gets the watched time once it loads; fails_when=the seek is lost because the element had no metadata yet; why_new=the deferred seek was never exercised; seam=none; no_claim=real metadata loading
+  it('useVideoSync K should seek a fresh video once its metadata are loaded', () => {
+    const { rerender, result } = renderHook(({ sources }) => useVideoSync(sources), { initialProps: { sources: { left: leftMeta, right: rightMeta } } })
+    act(() => result.current.seek(7))
+    const fresh = globalThis.document.createElement('video')
+    Object.defineProperty(fresh, 'duration', { value: 100 })
+    act(() => result.current.leftVideoRef(fresh))
+    rerender({ sources: { left: { ...leftMeta, filename: 'c.mp4' }, right: rightMeta } })
+    expect(fresh.currentTime).toBe(0)
+    fresh.dispatchEvent(new Event('loadedmetadata'))
+    expect(fresh.currentTime).toBe(7)
   })
 
   // Value: protects=the right video is pulled back to the left one only when it drifts past maxVideoDrift; fails_when=drift is not corrected or tiny drifts cause constant seeking; why_new=timeupdate sync path was never exercised; seam=none; no_claim=real decoding or timing
@@ -99,8 +157,8 @@ describe('use-video-sync', () => {
     expect(rightPlay).toHaveBeenCalledOnce()
   })
 
-  // Value: protects=the video that stays is paused and rewound when the other side gets new media; fails_when=it keeps playing from its old position with no way to stop it; why_new=replacing one side was never exercised; seam=none; no_claim=real playback (pause mocked)
-  it('useVideoSync G should pause and rewind the remaining video when the other media is replaced', () => {
+  // Value: protects=the video that stays is paused and kept on the watched time when the other side gets new media; fails_when=it keeps playing or jumps back to 0; why_new=replacing one side was never exercised; seam=none; no_claim=real playback (pause mocked)
+  it('useVideoSync G should pause and keep the remaining video on the watched time when the other media is replaced', () => {
     const { rerender, result } = renderHook(({ sources }) => useVideoSync(sources), { initialProps: { sources: { left: leftMeta, right: rightMeta } } })
     const left = createVideo(10)
     const right = createVideo(10)
@@ -109,10 +167,10 @@ describe('use-video-sync', () => {
       result.current.leftVideoRef(left)
       result.current.rightVideoRef(right)
     })
-    right.currentTime = 7
+    act(() => result.current.seek(7))
     rerender({ sources: { left: { ...leftMeta }, right: rightMeta } })
     expect(rightPause).toHaveBeenCalledWith()
-    expect(right.currentTime).toBe(0)
+    expect(right.currentTime).toBe(7)
   })
 
   // Value: protects=a blocked play when the video loops leaves the state paused; fails_when=isPlaying stays true after the restart play is rejected; why_new=the ended restart ignored play rejections; seam=none; no_claim=real playback (play mocked)

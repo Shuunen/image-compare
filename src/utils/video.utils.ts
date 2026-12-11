@@ -19,8 +19,8 @@ export const frameDuration = 1 / framesPerSecond
 
 /**
  * Clamp a time inside a video, an unknown duration only clamps the start.
- * @param time the wanted time in seconds
- * @param duration the video duration in seconds
+ * @param time - the wanted time in seconds
+ * @param duration - the video duration in seconds
  * @returns a time the video can show
  */
 export function clampVideoTime(time: number, duration: number): number {

@@ -159,4 +159,67 @@ describe('use-video-sync auto sync', () => {
     const { result } = renderHook(() => useVideoSync({ left: frameLeft, right: frameRight }))
     expect(result.current.canAutoSync).toBe(false)
   })
+
+  it('useVideoSync M should not allow auto sync next to a still image', () => {
+    const image: ImageMetadata = { filename: 'c.png', height: 1, size: 1, width: 1 }
+    const frameLeft: ImageMetadata = { ...leftMeta, frameSource: { duration: 100, file: new File([], 'a.mkv') }, isVideo: false }
+    expect(renderHook(() => useVideoSync({ left: leftMeta, right: image })).result.current.canAutoSync).toBe(false)
+    expect(renderHook(() => useVideoSync({ left: frameLeft, right: image })).result.current.canAutoSync).toBe(false)
+  })
+
+  it('useVideoSync N should move nothing when the video is replaced during the search', async () => {
+    const { rerender, result } = renderHook(props => useVideoSync(props), { initialProps: { left: leftMeta, right: rightMeta } })
+    const left = createVideo(100)
+    const right = createVideo(100)
+    act(() => {
+      result.current.leftVideoRef(left)
+      result.current.rightVideoRef(right)
+    })
+    left.currentTime = 10
+    right.currentTime = 7
+    mockReading((source, time) => contentAt(source === left ? time : time - 4.25))
+    let search: Promise<void> = Promise.resolve()
+    act(() => {
+      search = result.current.autoSync()
+    })
+    rerender({ left: leftMeta, right: { ...rightMeta, filename: 'c.mp4' } })
+    await act(async () => {
+      await search
+    })
+    expect(result.current.offsets.right).toBe(0)
+    expect(right.currentTime).toBe(7)
+    expect(result.current.autoSyncStatus).toBe('idle')
+  })
+
+  it('useVideoSync O should move nothing when the user seeks during the search', async () => {
+    const { result } = renderHook(() => useVideoSync({ left: leftMeta, right: rightMeta }))
+    const left = createVideo(100)
+    const right = createVideo(100)
+    act(() => {
+      result.current.leftVideoRef(left)
+      result.current.rightVideoRef(right)
+    })
+    left.currentTime = 10
+    right.currentTime = 7
+    mockReading((source, time) => contentAt(source === left ? time : time - 4.25))
+    let search: Promise<void> = Promise.resolve()
+    act(() => {
+      search = result.current.autoSync()
+    })
+    act(() => result.current.seek(50))
+    await act(async () => {
+      await search
+    })
+    expect(result.current.offsets.right).toBe(0)
+    expect(right.currentTime).toBe(50)
+    expect(result.current.autoSyncStatus).toBe('idle')
+  })
+
+  it('useVideoSync P should report not-found when the searched video is missing', async () => {
+    const { result } = renderHook(() => useVideoSync({ left: leftMeta, right: rightMeta }))
+    await act(async () => {
+      await result.current.autoSync()
+    })
+    expect(result.current.autoSyncStatus).toBe('not-found')
+  })
 })

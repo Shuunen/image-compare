@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { VideoProbe } from '../utils/ffmpeg.utils'
 import type { ImageMetadata } from '../utils/image.utils'
 import { Comparison } from './comparison.tab'
@@ -40,5 +40,25 @@ describe('comparison with videos', () => {
     mocks.right = metadata.right
     render(<Comparison />)
     expect(screen.getByTestId('video-control')).toBeInstanceOf(HTMLElement)
+  })
+
+  it('Comparison video C should show the pictures aligned by default when their ratio differs and let the user turn it off and on', () => {
+    mocks.left = { ...baseMetadata, height: 1080, width: 1440 }
+    mocks.right = baseMetadata
+    render(<Comparison />)
+    const toggle = screen.getByTestId('align-toggle')
+    expect(toggle).toHaveTextContent('Aligned')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveTextContent('Align')
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveTextContent('Aligned')
+  })
+
+  it('Comparison video D should not show the Align button when both pictures have the same ratio', () => {
+    mocks.left = baseMetadata
+    mocks.right = { ...baseMetadata, height: 720, width: 1280 }
+    render(<Comparison />)
+    expect(screen.queryByTestId('align-toggle')).toBeNull()
   })
 })

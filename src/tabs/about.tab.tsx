@@ -70,7 +70,7 @@ export function About() {
         </motion.div>
         <motion.div variants={textAnimation}>
           <Paragraph>
-            The zoom level is displayed at the bottom right corner <Num>{8}</Num>. You can reset the zoom and pan by clicking the &ldquo;Reset View&rdquo; button <Num>{10}</Num>.
+            The zoom level is displayed at the bottom right corner <Num>{8}</Num>. You can reset the zoom, the pan and the video shifts by clicking the &ldquo;Reset&rdquo; button <Num>{10}</Num>.
           </Paragraph>
         </motion.div>
         <motion.div variants={textAnimation}>

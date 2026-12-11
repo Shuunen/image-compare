@@ -237,3 +237,17 @@ export function getContainedSize(params: { imageHeight: number; imageWidth: numb
   if (aspectRatio > maxAspectRatio) return { height: Math.round(maxWidth / aspectRatio), width: Math.round(maxWidth) }
   return { height: Math.round(maxHeight), width: Math.round(maxHeight * aspectRatio) }
 }
+
+// two pictures of the same ratio look the same aligned or not, a tiny difference in pixels is not a different ratio
+const sameRatioTolerance = 0.01
+
+/**
+ * Tell if two media have a different ratio, so showing them at the same height changes what is displayed.
+ * @param left - the left media metadata
+ * @param right - the right media metadata
+ * @returns true when both media are known and their width to height ratios differ
+ */
+export function hasDifferentRatio(left: ImageMetadata | undefined, right: ImageMetadata | undefined): boolean {
+  if (!left?.height || !left.width || !right?.height || !right.width) return false
+  return Math.abs(left.width / left.height - right.width / right.height) > sameRatioTolerance
+}

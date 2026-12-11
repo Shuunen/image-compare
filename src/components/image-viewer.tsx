@@ -14,6 +14,7 @@ type ImageViewerProps = {
   cursor: CursorType
   imageContainerRef: RefObject<HTMLDivElement | null>
   imageStyle: ImageStyle
+  isAligned: boolean
   isDraggingLeft: boolean
   isDraggingOver: boolean
   isLeftExtracting: boolean
@@ -96,6 +97,7 @@ export function ImageViewer({
   cursor,
   imageContainerRef,
   imageStyle,
+  isAligned,
   isDraggingLeft,
   isDraggingOver,
   isLeftExtracting,
@@ -143,20 +145,20 @@ export function ImageViewer({
       <DragOverlay isDraggingLeft={isDraggingLeft} isDraggingOver={isDraggingOver} nbDraggedFiles={nbDraggedFiles} />
       {/* v8 ignore stop -- @preserve */}
 
-      <motion.div animate={{ opacity: 1 }} className="pointer-events-none absolute inset-0 select-none" initial={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-        <Media alt="right" imageStyle={imageStyle} isVideo={isRightVideo} src={rightImage} videoRef={rightVideoRef} />
+      <motion.div animate={{ opacity: 1 }} className={cn('pointer-events-none absolute inset-0 select-none', isAligned && 'flex items-center justify-center')} initial={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+        <Media alt="right" imageStyle={imageStyle} isAligned={isAligned} isVideo={isRightVideo} src={rightImage} videoRef={rightVideoRef} />
       </motion.div>
 
       <motion.div
         animate={{ opacity: 1 }}
-        className="pointer-events-none absolute inset-0 select-none"
+        className={cn('pointer-events-none absolute inset-0 select-none', isAligned && 'flex items-center justify-center')}
         initial={{ opacity: 0 }}
         style={{
           clipPath: `inset(0 ${100 - /* v8 ignore start */ (sliderPosition[0] ?? 0) /* v8 ignore stop */}% 0 0)`,
         }}
         transition={{ damping: 30, opacity: { duration: 0.3 }, stiffness: 300, type: 'spring' }}
       >
-        <Media alt="left" imageStyle={imageStyle} isVideo={isLeftVideo} src={leftImage} videoRef={leftVideoRef} />
+        <Media alt="left" imageStyle={imageStyle} isAligned={isAligned} isVideo={isLeftVideo} src={leftImage} videoRef={leftVideoRef} />
       </motion.div>
 
       <motion.div

@@ -55,7 +55,7 @@ describe('use-video-sync', () => {
   })
 
   // Value: protects=a new video lands on the time being watched and the shift of the previous one is dropped; fails_when=the new video starts at 0 or keeps the old shift; why_new=new media now keep the time; seam=none; no_claim=real decoding
-  it('useVideoSync I should move a new video to the watched time and drop the shift', () => {
+  it('useVideoSync I should move a new video to the watched time and drop the shift of the replaced video', () => {
     const { rerender, result } = renderHook(({ sources }) => useVideoSync(sources), { initialProps: { sources: { left: leftMeta, right: rightMeta } } })
     const left = createVideo(100)
     const right = createVideo(100)
@@ -192,7 +192,7 @@ describe('use-video-sync', () => {
   })
 
   // Value: protects=a shift between the two videos survives seeking elsewhere and is dropped with new media; fails_when=the shift is lost on seek or kept for new media; why_new=shift is new; seam=none; no_claim=real playback
-  it('useVideoSync H should keep the shift when seeking and reset it with new media', () => {
+  it('useVideoSync H should keep the shift when seeking and drop it only for replaced media', () => {
     const { rerender, result } = renderHook(({ sources }) => useVideoSync(sources), { initialProps: { sources: { left: leftMeta, right: rightMeta } } })
     const left = createVideo(100)
     const right = createVideo(100)
@@ -208,6 +208,42 @@ describe('use-video-sync', () => {
     expect(left.currentTime).toBe(25)
     expect(right.currentTime).toBe(20)
     rerender({ sources: { left: leftMeta, right: { ...rightMeta } } })
+    expect(result.current.offsets).toStrictEqual({ left: 5, right: 0 })
+  })
+
+  it('useVideoSync S should keep the shift of the video that stays and drop the shift of the replaced one', () => {
+    const { rerender, result } = renderHook(({ sources }) => useVideoSync(sources), { initialProps: { sources: { left: leftMeta, right: rightMeta } } })
+    const left = createVideo(100)
+    const right = createVideo(100)
+    act(() => {
+      result.current.leftVideoRef(left)
+      result.current.rightVideoRef(right)
+    })
+    act(() => result.current.seek(10))
+    act(() => result.current.shift('right', 2))
+    act(() => result.current.shift('left', 3))
+    const newLeft = createVideo(100)
+    act(() => result.current.leftVideoRef(newLeft))
+    rerender({ sources: { left: { ...leftMeta, filename: 'c.mp4' }, right: rightMeta } })
+    expect(result.current.offsets).toStrictEqual({ left: 0, right: 2 })
+    newLeft.dispatchEvent(new Event('loadedmetadata'))
+    expect(newLeft.currentTime).toBe(10)
+    expect(right.currentTime).toBe(12)
+  })
+
+  it('useVideoSync R should drop every shift and put the videos back on the shared time', () => {
+    const { result } = renderHook(() => useVideoSync({ left: leftMeta, right: rightMeta }))
+    const left = createVideo(100)
+    const right = createVideo(100)
+    act(() => {
+      result.current.leftVideoRef(left)
+      result.current.rightVideoRef(right)
+    })
+    act(() => result.current.shift('right', 2))
+    expect(result.current.offsets.right).toBe(2)
+    expect(right.currentTime).toBe(2)
+    act(() => result.current.resetShifts())
     expect(result.current.offsets).toStrictEqual({ left: 0, right: 0 })
+    expect(right.currentTime).toBe(0)
   })
 })

@@ -16,14 +16,14 @@ describe('control-buttons', () => {
 
   it('ControlButtons B should call reset handler when reset button is clicked', () => {
     render(<ControlButtons contestState={undefined} onLeftImageUpload={mockLeftUpload} onReset={mockReset} onRightImageUpload={mockRightUpload} />)
-    const resetButton = screen.getByText('Reset view')
+    const resetButton = screen.getByText('Reset')
     fireEvent.click(resetButton)
     expect(mockReset).toHaveBeenCalledOnce()
   })
 
-  it('ControlButtons C should display Reset View text in normal mode', () => {
+  it('ControlButtons C should display Reset text in normal mode', () => {
     render(<ControlButtons contestState={undefined} onLeftImageUpload={mockLeftUpload} onReset={mockReset} onRightImageUpload={mockRightUpload} />)
-    const resetText = screen.getByText('Reset view')
+    const resetText = screen.getByText('Reset')
     expect(resetText).toBeInstanceOf(HTMLElement)
   })
 
@@ -128,5 +128,35 @@ describe('control-buttons', () => {
     expect(onShift).toHaveBeenCalledWith('right', 1)
     expect(screen.getAllByTestId(/^shift-(?<side>left|right)-/u)).toHaveLength(12)
     act(() => setMediaMode('image'))
+  })
+
+  it('ControlButtons AA should show how far each video is shifted', () => {
+    const onShift = vi.fn<(side: string, delta: number) => void>()
+    render(<ControlButtons contestState={undefined} offsets={{ left: -1.5, right: 2 + 5 / 24 }} onLeftImageUpload={mockLeftUpload} onReset={mockReset} onRightImageUpload={mockRightUpload} onShift={onShift} />)
+    act(() => setMediaMode('video'))
+    expect(screen.getByTestId('shift-status-left')).toHaveTextContent('-1s 12f')
+    expect(screen.getByTestId('shift-status-right')).toHaveTextContent('+2s 5f')
+    act(() => setMediaMode('image'))
+  })
+
+  it('ControlButtons AB should show no shift by default', () => {
+    render(<ControlButtons contestState={undefined} onLeftImageUpload={mockLeftUpload} onReset={mockReset} onRightImageUpload={mockRightUpload} onShift={vi.fn<() => void>()} />)
+    act(() => setMediaMode('video'))
+    expect(screen.getByTestId('shift-status-left')).toHaveTextContent('0s 0f')
+    act(() => setMediaMode('image'))
+  })
+
+  it('ControlButtons AC should keep the video row on one line and let the upload buttons give way when the window is narrow', () => {
+    act(() => setMediaMode('video'))
+    render(<ControlButtons contestState={undefined} onLeftImageUpload={mockLeftUpload} onReset={mockReset} onRightImageUpload={mockRightUpload} onShift={vi.fn<() => void>()} />)
+    const uploads = screen.getByTestId('left-upload-input').parentElement
+    expect(uploads).toHaveClass('hidden', 'min-[1400px]:block')
+    expect(screen.getByTestId('control-buttons')).not.toHaveClass('flex-wrap')
+    act(() => setMediaMode('image'))
+  })
+
+  it('ControlButtons AD should always show the upload buttons without shift buttons', () => {
+    render(<ControlButtons contestState={undefined} onLeftImageUpload={mockLeftUpload} onReset={mockReset} onRightImageUpload={mockRightUpload} />)
+    expect(screen.getByTestId('left-upload-input').parentElement).not.toHaveClass('hidden')
   })
 })

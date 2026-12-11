@@ -10,6 +10,7 @@ describe('image-viewer', () => {
     cursor: 'auto' as const,
     imageContainerRef: createRef<HTMLDivElement>(),
     imageStyle: { transform: 'translate(0px, 0px) scale(1)', transition: 'transform 0.1s ease-out' },
+    isAligned: false,
     isDraggingLeft: false,
     isDraggingOver: false,
     isLeftExtracting: false,
@@ -186,5 +187,23 @@ describe('image-viewer', () => {
   it.each([1, 2, 3])('ImageViewer L should render the %i file message while the drag is not over the viewer', nbDraggedFiles => {
     render(<ImageViewer {...mockProps} isDraggingOver={false} nbDraggedFiles={nbDraggedFiles} />)
     expect(screen.getByTestId('drag-overlay')).toHaveStyle({ display: 'none' })
+  })
+
+  it('ImageViewer AA should show both pictures at the height of the viewer when aligned', () => {
+    render(<ImageViewer {...mockProps} isAligned />)
+    expect(screen.getByTestId('left-image')).toHaveClass('h-full', 'w-auto', 'max-w-none')
+    expect(screen.getByTestId('right-image')).toHaveClass('h-full', 'w-auto', 'max-w-none')
+  })
+
+  it('ImageViewer AB should fit both pictures in the viewer when not aligned', () => {
+    render(<ImageViewer {...mockProps} />)
+    expect(screen.getByTestId('left-image')).toHaveClass('size-full')
+    expect(screen.getByTestId('right-image')).toHaveClass('size-full')
+  })
+
+  it('ImageViewer AC should align videos too', () => {
+    render(<ImageViewer {...mockProps} isAligned isLeftVideo isRightVideo />)
+    expect(screen.getByTestId('left-video')).toHaveClass('h-full', 'w-auto')
+    expect(screen.getByTestId('right-video')).toHaveClass('h-full', 'w-auto')
   })
 })

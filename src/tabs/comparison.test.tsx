@@ -21,7 +21,7 @@ describe('comparison', () => {
 
   it('Comparison D should reset view when reset button is clicked', () => {
     render(<Comparison />)
-    const resetButton = screen.getByText('Reset view')
+    const resetButton = screen.getByText('Reset')
     fireEvent.click(resetButton)
     const zoomText = screen.getByText('Zoom: 100%')
     expect(zoomText).toBeInstanceOf(HTMLElement)

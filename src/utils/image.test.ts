@@ -1,6 +1,6 @@
 // oxlint-disable id-length
 import { functionReturningVoid, objectSerialize, sleep } from 'shuutils'
-import { fetchImageMetadata, getContainedSize, handleMultipleFilesUpload, handleSingleFileUpload, isDragLeavingContainer } from './image.utils'
+import { fetchImageMetadata, getContainedSize, handleMultipleFilesUpload, hasDifferentRatio, handleSingleFileUpload, isDragLeavingContainer } from './image.utils'
 import { logger } from './logger.utils'
 
 describe('image.utils', () => {
@@ -248,5 +248,15 @@ describe('image.utils', () => {
       const result = isDragLeavingContainer(event)
       expect(result).toBe(true)
     })
+  })
+
+  it('hasDifferentRatio A should be true for a 4:3 and a 16:9 picture', () => {
+    expect(hasDifferentRatio({ filename: 'a', height: 1080, size: 1, width: 1440 }, { filename: 'b', height: 1080, size: 1, width: 1920 })).toBe(true)
+  })
+
+  it('hasDifferentRatio B should be false for the same ratio at another size and when a size is unknown', () => {
+    expect(hasDifferentRatio({ filename: 'a', height: 720, size: 1, width: 1280 }, { filename: 'b', height: 1080, size: 1, width: 1920 })).toBe(false)
+    expect(hasDifferentRatio({ filename: 'a', height: 0, size: 1, width: 0 }, { filename: 'b', height: 1080, size: 1, width: 1920 })).toBe(false)
+    expect(hasDifferentRatio(undefined, undefined)).toBe(false)
   })
 })

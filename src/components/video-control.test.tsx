@@ -2,7 +2,17 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { VideoControl } from './video-control'
 
 describe('video-control', () => {
-  const props = { canPlay: true, currentTime: 65, duration: 125, isPlaying: false, onSeek: vi.fn<(time: number) => void>(), onTogglePlay: vi.fn<() => void>() }
+  const props = {
+    autoSyncStatus: 'idle' as const,
+    canAutoSync: true,
+    canPlay: true,
+    currentTime: 65,
+    duration: 125,
+    isPlaying: false,
+    onAutoSync: vi.fn<() => void>(),
+    onSeek: vi.fn<(time: number) => void>(),
+    onTogglePlay: vi.fn<() => void>(),
+  }
 
   it('VideoControl A should display the formatted time', () => {
     render(<VideoControl {...props} />)
@@ -34,5 +44,29 @@ describe('video-control', () => {
   it('VideoControl F should show the play button while paused', () => {
     render(<VideoControl {...props} />)
     expect(screen.getByTestId('video-play-pause')).toHaveTextContent('Play')
+  })
+
+  it('VideoControl G should run the auto sync from the button next to the time', () => {
+    render(<VideoControl {...props} />)
+    fireEvent.click(screen.getByTestId('video-auto-sync'))
+    expect(props.onAutoSync).toHaveBeenCalledOnce()
+    expect(screen.getByTestId('video-control').lastElementChild).toBe(screen.getByTestId('video-auto-sync'))
+  })
+
+  it('VideoControl H should hide the auto sync button when both videos are not loaded', () => {
+    render(<VideoControl {...props} canAutoSync={false} />)
+    expect(screen.queryByTestId('video-auto-sync')).toBeNull()
+  })
+
+  it('VideoControl I should disable the auto sync button while syncing', () => {
+    render(<VideoControl {...props} autoSyncStatus="syncing" />)
+    expect(screen.getByTestId('video-auto-sync')).toBeDisabled()
+    expect(screen.getByTestId('video-auto-sync')).toHaveTextContent('Syncing…')
+  })
+
+  it('VideoControl J should tell the user when no frame matched', () => {
+    render(<VideoControl {...props} autoSyncStatus="not-found" />)
+    expect(screen.getByTestId('video-auto-sync')).toHaveTextContent('No match')
+    expect(screen.getByTestId('video-auto-sync')).toBeEnabled()
   })
 })

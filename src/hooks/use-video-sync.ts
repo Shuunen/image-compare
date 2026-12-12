@@ -1,22 +1,20 @@
-// oxlint-disable max-lines-per-function
 import { type RefCallback, useCallback, useEffect, useRef, useState } from 'react'
+// oxlint-disable max-lines-per-function
 import type { ImageMetadata } from '../utils/image.utils'
-import { clampVideoTime, maxVideoDrift, type VideoSide } from '../utils/video.utils'
-
-// how far each video is moved from the shared timeline, to line up videos that differ by an intro for example
-type VideoOffsets = Record<VideoSide, number>
-
-const noOffsets: VideoOffsets = { left: 0, right: 0 }
-
-type SideVideo = { side: VideoSide; video: HTMLVideoElement }
+import { clampVideoTime, maxVideoDrift, noOffsets, type VideoOffsets, type VideoSide } from '../utils/video.utils'
+import { type AutoSyncStatus, canAlign, type SideVideo, useAutoSync } from './use-auto-sync'
 
 type UseVideoSyncReturn = {
+  autoSync: () => Promise<void>
+  autoSyncStatus: AutoSyncStatus
+  canAutoSync: boolean
   currentTime: number
   canPlay: boolean
   duration: number
   isPlaying: boolean
   leftVideoRef: RefCallback<HTMLVideoElement>
   offsets: VideoOffsets
+  resetShifts: () => void
   rightVideoRef: RefCallback<HTMLVideoElement>
   seek: (time: number) => void
   shift: (side: VideoSide, delta: number) => void
@@ -44,17 +42,17 @@ function seekWhenReady(video: HTMLVideoElement, time: number) {
   )
 }
 
-// new media keep the time being watched: every video is paused and moved to it, the shift of the previous media is already dropped
-function useSeekOnNewMedia(sources: unknown, time: number, getVideos: () => HTMLVideoElement[]) {
+// new media keep the time being watched: every video is paused and moved to it with its own shift, the shift of a replaced video is already dropped
+function useSeekOnNewMedia({ getSideVideos, offsets, sources, time }: { getSideVideos: () => SideVideo[]; offsets: VideoOffsets; sources: unknown; time: number }) {
   const seekedSourcesRef = useRef(sources)
   useEffect(() => {
     if (seekedSourcesRef.current === sources) return
     seekedSourcesRef.current = sources
-    for (const video of getVideos()) {
+    for (const { side, video } of getSideVideos()) {
       video.pause()
-      seekWhenReady(video, time)
+      seekWhenReady(video, time + offsets[side])
     }
-  }, [getVideos, sources, time])
+  }, [getSideVideos, offsets, sources, time])
 }
 
 // callback refs stored in state, so listeners are re-bound when a video element mounts or unmounts
@@ -69,8 +67,12 @@ function useSideVideos() {
     if (rightVideo) sideVideos.push({ side: 'right', video: rightVideo })
     return sideVideos
   }, [leftVideo, rightVideo])
-  const getVideos = useCallback(() => getSideVideos().map(({ video }) => video), [getSideVideos])
-  return { getSideVideos, getVideos, leftVideoRef, rightVideoRef }
+  return { getSideVideos, leftVideoRef, rightVideoRef }
+}
+
+// frame sources have no video element to play
+function isPlayable(sources: { left: ImageMetadata | undefined; right: ImageMetadata | undefined }): boolean {
+  return !sources.left?.frameSource && !sources.right?.frameSource
 }
 
 /**
@@ -82,24 +84,24 @@ function useSideVideos() {
  * @returns refs to attach to the video elements and the shared playback state
  */
 export function useVideoSync(sources: { left: ImageMetadata | undefined; right: ImageMetadata | undefined }): UseVideoSyncReturn {
-  const { getSideVideos, getVideos, leftVideoRef, rightVideoRef } = useSideVideos()
+  const { getSideVideos, leftVideoRef, rightVideoRef } = useSideVideos()
   const [currentTime, setCurrentTime] = useState(0)
   const [videoDuration, setVideoDuration] = useState<number | undefined>(undefined)
   const [isPlaying, setIsPlaying] = useState(false)
   const [offsets, setOffsets] = useState<VideoOffsets>(noOffsets)
 
   const [previousSources, setPreviousSources] = useState(sources)
-  // new media drop the shifts but keep the shared time, reset during render rather than in an effect
+  // new media keep the shared time and the shift of the video that stays, only the shift of a replaced video is dropped, reset during render rather than in an effect
   if (previousSources.left !== sources.left || previousSources.right !== sources.right) {
     setPreviousSources(sources)
     setVideoDuration(undefined)
     setIsPlaying(false)
-    setOffsets(noOffsets)
+    setOffsets({ left: previousSources.left === sources.left ? offsets.left : 0, right: previousSources.right === sources.right ? offsets.right : 0 })
   }
 
   const duration = getSharedDuration(videoDuration, sources)
 
-  useSeekOnNewMedia(previousSources, currentTime, getVideos)
+  useSeekOnNewMedia({ getSideVideos, offsets, sources: previousSources, time: currentTime })
 
   useEffect(() => {
     const sideVideos = getSideVideos()
@@ -146,7 +148,7 @@ export function useVideoSync(sources: { left: ImageMetadata | undefined; right: 
   )
 
   // the shift is kept until new media are loaded, so seeking elsewhere keeps the videos in sync
-  const shift = useCallback(
+  const moveSide = useCallback(
     (side: VideoSide, delta: number) => {
       const next = offsets[side] + delta
       setOffsets({ ...offsets, [side]: next })
@@ -178,5 +180,29 @@ export function useVideoSync(sources: { left: ImageMetadata | undefined; right: 
     }
   }, [getSideVideos, isPlaying, offsets])
 
-  return { canPlay: !sources.left?.frameSource && !sources.right?.frameSource, currentTime, duration, isPlaying, leftVideoRef, offsets, rightVideoRef, seek, shift, togglePlay }
+  const { autoSync, autoSyncStatus, resetAutoSync, shiftByHand: shift } = useAutoSync({ currentTime, getSideVideos, offsets, setIsPlaying, shift: moveSide, sources })
+
+  // every video goes back onto the shared time, the same as before any shift
+  const resetShifts = useCallback(() => {
+    setOffsets(noOffsets)
+    resetAutoSync()
+    for (const { video } of getSideVideos()) video.currentTime = clampVideoTime(currentTime, video.duration)
+  }, [currentTime, getSideVideos, resetAutoSync])
+
+  return {
+    autoSync,
+    autoSyncStatus,
+    canAutoSync: canAlign(sources),
+    canPlay: isPlayable(sources),
+    currentTime,
+    duration,
+    isPlaying,
+    leftVideoRef,
+    offsets,
+    resetShifts,
+    rightVideoRef,
+    seek,
+    shift,
+    togglePlay,
+  }
 }

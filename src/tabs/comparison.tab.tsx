@@ -1,5 +1,5 @@
 import { motion, stagger } from 'framer-motion'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 // oxlint-disable id-length
 import { Logger } from 'shuutils'
 import { ContestHeader } from '../components/contest-header'
@@ -15,23 +15,31 @@ import { usePanZoom } from '../hooks/use-pan-zoom'
 import { useSlider } from '../hooks/use-slider'
 import { useVideoSync } from '../hooks/use-video-sync'
 import { createContestState, defaultSliderPosition, headerAndControlsHeight, minHeight, minWidth, padding, startContest, videoControlHeight } from '../utils/comparison.utils'
-import { getContainedSize } from '../utils/image.utils'
+import { getContainedSize, hasDifferentRatio, type ImageMetadata } from '../utils/image.utils'
 import { setMediaMode } from '../utils/media-mode.utils'
 
 const tabStaggerDelay = 0.1
+
+// the app is renamed and recolored when a video is loaded on either side
+function useVideoMode(left: ImageMetadata | undefined, right: ImageMetadata | undefined): boolean {
+  const hasVideo = Boolean(left?.isVideo || right?.isVideo || left?.frameSource || right?.frameSource)
+  useEffect(() => {
+    setMediaMode(hasVideo ? 'video' : 'image')
+    return () => setMediaMode('image')
+  }, [hasVideo])
+  return hasVideo
+}
 
 // oxlint-disable-next-line max-lines-per-function
 export function Comparison() {
   const imageContainerRef = useRef<HTMLDivElement>(null)
   const logger = useMemo(() => new Logger(), [])
+  // pictures are shown at the same height by default, so a 4:3 and a 16:9 picture line up
+  const [isAligned, setIsAligned] = useState(true)
 
   const { leftImage, leftImageMetadata, rightImage, rightImageMetadata, setLeftImage, setLeftImageMetadata, setRightImage, setRightImageMetadata } = useImageState()
 
-  const hasVideo = Boolean(leftImageMetadata?.isVideo || rightImageMetadata?.isVideo || leftImageMetadata?.frameSource || rightImageMetadata?.frameSource)
-  useEffect(() => {
-    setMediaMode(hasVideo ? 'video' : 'image')
-    return () => setMediaMode('image')
-  }, [hasVideo])
+  const hasVideo = useVideoMode(leftImageMetadata, rightImageMetadata)
   const reservedHeight = headerAndControlsHeight + (hasVideo ? videoControlHeight : 0)
 
   const {
@@ -48,7 +56,7 @@ export function Comparison() {
 
   const isLeftVideo = leftImageMetadata?.isVideo ?? false
   const isRightVideo = rightImageMetadata?.isVideo ?? false
-  const { canPlay, currentTime, duration, isPlaying, leftVideoRef, offsets, rightVideoRef, seek, shift, togglePlay } = useVideoSync({ left: leftImageMetadata, right: rightImageMetadata })
+  const { autoSync, autoSyncStatus, canAutoSync, canPlay, currentTime, duration, isPlaying, leftVideoRef, offsets, resetShifts, rightVideoRef, seek, shift, togglePlay } = useVideoSync({ left: leftImageMetadata, right: rightImageMetadata })
   const { isLeftExtracting, isRightExtracting } = useFrameExtraction(currentTime, { metadata: leftImageMetadata, offset: offsets.left, onFrame: setLeftImage }, { metadata: rightImageMetadata, offset: offsets.right, onFrame: setRightImage })
 
   const { handleMouseDownOnHandle, handleMouseMove: sliderMouseMove, handleMouseUpOrLeave: sliderMouseUpOrLeave, setSliderPosition, sliderPosition } = useSlider(imageContainerRef)
@@ -73,7 +81,8 @@ export function Comparison() {
   })
 
   const handleReset = () => {
-    logger.info('handleReset : resetting zoom, pan, and contest state.')
+    logger.info('handleReset : resetting zoom, pan, video shifts and contest state.')
+    resetShifts()
     setSliderPosition([defaultSliderPosition])
     setZoom(1)
     setPan({ x: 0, y: 0 })
@@ -134,6 +143,7 @@ export function Comparison() {
             cursor={cursor}
             imageContainerRef={imageContainerRef}
             imageStyle={imageStyle}
+            isAligned={isAligned}
             isDraggingLeft={isDraggingLeft}
             isDraggingOver={isDraggingOver}
             isLeftExtracting={isLeftExtracting}
@@ -161,11 +171,13 @@ export function Comparison() {
           />
         </motion.div>
         <motion.div animate={{ opacity: 1, y: 0 }} initial={{ opacity: 0, y: 10 }} transition={{ delay: 0.3, duration: 0.4 }}>
-          <SliderControl onValueChange={setSliderPosition} value={sliderPosition} />
+          <SliderControl isAligned={isAligned} onToggleAlign={() => setIsAligned(value => !value)} showAlign={hasDifferentRatio(leftImageMetadata, rightImageMetadata)} onValueChange={setSliderPosition} value={sliderPosition} />
         </motion.div>
-        {hasVideo && <VideoControl canPlay={canPlay} currentTime={currentTime} duration={duration} isPlaying={isPlaying} onSeek={seek} onTogglePlay={togglePlay} />}
+        {hasVideo && (
+          <VideoControl autoSyncStatus={autoSyncStatus} canAutoSync={canAutoSync} canPlay={canPlay} currentTime={currentTime} duration={duration} isPlaying={isPlaying} onAutoSync={autoSync} onSeek={seek} onTogglePlay={togglePlay} />
+        )}
         <motion.div animate={{ opacity: 1, y: 0 }} initial={{ opacity: 0, y: 10 }} transition={{ delay: 0.4, duration: 0.4 }}>
-          <ControlButtons contestState={contestState} onLeftImageUpload={handleLeftImageUpload} onReset={handleReset} onRightImageUpload={handleRightImageUpload} onShift={shift} />
+          <ControlButtons contestState={contestState} offsets={offsets} onLeftImageUpload={handleLeftImageUpload} onReset={handleReset} onRightImageUpload={handleRightImageUpload} onShift={shift} />
         </motion.div>
       </motion.div>
     </div>

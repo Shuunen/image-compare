@@ -3,7 +3,7 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "jsx": "react-jsx",
-    "lib": ["ES2023", "DOM"],
+    "lib": ["ES2024", "DOM"],
     "module": "esnext",
     "moduleDetection": "force",
     "moduleResolution": "bundler",

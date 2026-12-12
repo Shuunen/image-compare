@@ -116,21 +116,16 @@ function describeSide({ currentTime, metadata, offsets, side, sideVideos }: { cu
 }
 
 // the status belongs to the media it ran on, so new media start idle without a reset
-export function useAutoSync({
-  currentTime,
-  getSideVideos,
-  offsets,
-  setIsPlaying,
-  shift,
-  sources,
-}: {
+type AutoSyncProps = {
   currentTime: number
   getSideVideos: () => SideVideo[]
   offsets: VideoOffsets
   setIsPlaying: (isPlaying: boolean) => void
   shift: (side: VideoSide, delta: number) => void
   sources: { left: ImageMetadata | undefined; right: ImageMetadata | undefined }
-}) {
+}
+
+export function useAutoSync({ currentTime, getSideVideos, offsets, setIsPlaying, shift, sources }: AutoSyncProps) {
   const [result, setResult] = useState<AutoSyncResult | undefined>(undefined)
   const latest = useRef({ offsets, sources })
   useEffect(() => {
@@ -164,5 +159,13 @@ export function useAutoSync({
     runId.current += 1
     setResult(undefined)
   }, [])
-  return { autoSync, autoSyncStatus, resetAutoSync }
+  // a shift made by hand makes the result of the last auto-sync obsolete, only the shift made by the auto-sync itself keeps it
+  const shiftByHand = useCallback(
+    (side: VideoSide, delta: number) => {
+      resetAutoSync()
+      shift(side, delta)
+    },
+    [resetAutoSync, shift],
+  )
+  return { autoSync, autoSyncStatus, resetAutoSync, shiftByHand }
 }

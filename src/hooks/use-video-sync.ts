@@ -148,7 +148,7 @@ export function useVideoSync(sources: { left: ImageMetadata | undefined; right: 
   )
 
   // the shift is kept until new media are loaded, so seeking elsewhere keeps the videos in sync
-  const shift = useCallback(
+  const moveSide = useCallback(
     (side: VideoSide, delta: number) => {
       const next = offsets[side] + delta
       setOffsets({ ...offsets, [side]: next })
@@ -180,7 +180,7 @@ export function useVideoSync(sources: { left: ImageMetadata | undefined; right: 
     }
   }, [getSideVideos, isPlaying, offsets])
 
-  const { autoSync, autoSyncStatus, resetAutoSync } = useAutoSync({ currentTime, getSideVideos, offsets, setIsPlaying, shift, sources })
+  const { autoSync, autoSyncStatus, resetAutoSync, shiftByHand: shift } = useAutoSync({ currentTime, getSideVideos, offsets, setIsPlaying, shift: moveSide, sources })
 
   // every video goes back onto the shared time, the same as before any shift
   const resetShifts = useCallback(() => {

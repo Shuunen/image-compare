@@ -222,4 +222,23 @@ describe('use-video-sync auto sync', () => {
     })
     expect(result.current.autoSyncStatus).toBe('not-found')
   })
+
+  it('useVideoSync Q should go back to idle when the user shifts a video after an auto sync', async () => {
+    const { result } = renderHook(() => useVideoSync({ left: leftMeta, right: rightMeta }))
+    const left = createVideo(100)
+    const right = createVideo(100)
+    act(() => {
+      result.current.leftVideoRef(left)
+      result.current.rightVideoRef(right)
+    })
+    left.currentTime = 10
+    mockReading((source, time) => contentAt(source === left ? time : time - 4.25))
+    await act(async () => {
+      await result.current.autoSync()
+    })
+    expect(result.current.autoSyncStatus).toBe('synced')
+    act(() => result.current.shift('right', 1))
+    expect(result.current.autoSyncStatus).toBe('idle')
+    expect(result.current.offsets.right).toBeCloseTo(5.25, 2)
+  })
 })

@@ -34,7 +34,7 @@ export function VideoControl({ autoSyncStatus, canAutoSync, canPlay, currentTime
         {formatVideoTime(currentTime)} / {formatVideoTime(duration)}
       </span>
       {canAutoSync && (
-        <Button data-testid="video-auto-sync" disabled={autoSyncStatus === 'syncing'} name="auto-sync" onClick={onAutoSync} title="Move the right video onto the frame shown on the left" variant="secondary">
+        <Button data-testid="video-auto-sync" disabled={autoSyncStatus === 'syncing'} name="auto-sync" onClick={onAutoSync} title="Line up the two videos on the frame shown at the current time" variant="secondary">
           <RefreshCw className={autoSyncStatus === 'syncing' ? 'animate-spin' : undefined} />
           {autoSyncLabels[autoSyncStatus]}
         </Button>

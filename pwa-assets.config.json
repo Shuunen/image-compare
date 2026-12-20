@@ -3,7 +3,7 @@
     "apple": {
       "padding": 0,
       "resizeOptions": {
-        "background": "#01c677",
+        "background": "#17171c",
         "fit": "contain"
       },
       "sizes": [180]
@@ -11,7 +11,7 @@
     "maskable": {
       "padding": 0,
       "resizeOptions": {
-        "background": "#01c677",
+        "background": "#17171c",
         "fit": "contain"
       },
       "sizes": [512]

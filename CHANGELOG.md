@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add a description and a theme color to the page
 - Redirect every path to the app on Netlify so a reload does not 404
 
+### Fixed
+
+- New app icon (a photo split by a slider knob) with an opaque dark background instead of a transparent one, so it is readable on a dark taskbar or dock, and the PWA window uses the same dark theme color
+
 ### Changed
 
 - Video mode: the buttons under the viewer stay on one line, the Change left/right buttons are hidden when the window is narrower than 1400px (drop a video to replace it)
